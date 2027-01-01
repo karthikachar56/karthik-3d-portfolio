@@ -1,6 +1,7 @@
 import truthlensImg from "../assets/art/truthlens.jpg";
 import placementAiImg from "../assets/art/placement-ai.jpg";
 import kauraHubImg from "../assets/art/kaura-hub.jpg";
+import profileImg from "../assets/profile.jpg";
 
 export type ProjectCategory = "AI & Agents" | "EdTech & Campus" | "Full-Stack Systems";
 
@@ -53,7 +54,7 @@ export const PROFILE = {
   github: "https://github.com/karthikachar56",
   githubHandle: "karthikachar56",
   website: "https://karthikcm1.vercel.app",
-  portrait: "/profile.jpg",
+  portrait: profileImg,
   summary:
     "Results-driven and detail-oriented Computer Science and Engineering student (9.0 CGPA) with hands-on experience building AI-driven web and mobile applications, RESTful APIs, and cloud database systems.",
   resumeSummary:

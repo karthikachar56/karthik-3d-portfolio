@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CERTIFICATIONS, PROFILE, PROJECTS, type ProjectCategory, type ProjectItem } from "../data/portfolio";
+import { CERTIFICATIONS, PROJECTS, type ProjectCategory, type ProjectItem } from "../data/portfolio";
 import {
   createBrushedMetalTexture,
   createCertificateTexture,
@@ -72,7 +72,6 @@ export class PortfolioScene {
   private armillaryMid!: THREE.Mesh;
   private armillaryInner!: THREE.Mesh;
   private armillaryCore!: THREE.Mesh;
-  private portraitGroup = new THREE.Group();
 
   private skillsGroup = new THREE.Group();
   private skillPillars: THREE.Group[] = [];
@@ -227,10 +226,10 @@ export class PortfolioScene {
   }
 
   private buildAtrium() {
-    // Sculptural Kinetic Armillary positioned cleanly with generous margin
+    // Sculptural Kinetic Armillary positioned cleanly behind hero whitespace
     const sculpture = new THREE.Group();
-    sculpture.position.set(0.05, -0.08, -1.8);
-    sculpture.scale.setScalar(0.86);
+    sculpture.position.set(-0.2, 0.04, -2.1);
+    sculpture.scale.setScalar(0.95);
 
     const outerGeo = new THREE.TorusGeometry(2.35, 0.065, 28, 120);
     this.armillaryOuter = new THREE.Mesh(outerGeo, this.titaniumMat);
@@ -259,33 +258,6 @@ export class PortfolioScene {
     this.armillaryCore.add(wire);
 
     this.heroGroup.add(sculpture);
-
-    // Framed Floating Portrait Monolith (Karthik's real photo from karthikcm1.vercel.app)
-    this.portraitGroup.position.set(3.4, -0.18, 0.45);
-    this.portraitGroup.rotation.y = -0.22;
-    this.portraitGroup.scale.setScalar(0.88);
-
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.94, 0.12), this.brassMat);
-    this.portraitGroup.add(frame);
-
-    const back = new THREE.Mesh(new THREE.BoxGeometry(2.36, 2.88, 0.14), this.obsidianMat);
-    back.position.z = -0.02;
-    this.portraitGroup.add(back);
-
-    const portraitPlaceholder = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.22, 2.74),
-      new THREE.MeshStandardMaterial({ color: "#1c2330", roughness: 0.5, metalness: 0.05 }),
-    );
-    portraitPlaceholder.position.z = 0.072;
-    portraitPlaceholder.name = "portraitPlane";
-    this.portraitGroup.add(portraitPlaceholder);
-
-    // Delicate floating architectural corner brackets
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(1.94, 0.014, 10, 90), this.titaniumMat);
-    halo.position.set(0, 0, -0.35);
-    this.portraitGroup.add(halo);
-
-    this.heroGroup.add(this.portraitGroup);
     this.scene.add(this.heroGroup);
   }
 
@@ -490,9 +462,13 @@ export class PortfolioScene {
 
   private loadTextures() {
     const loader = new THREE.ImageLoader();
-    let pending = 1; // portrait
     const featured = this.plateHandles.filter((h) => Boolean(h.project.image));
-    pending += featured.length;
+    let pending = featured.length;
+
+    if (pending === 0) {
+      this.callbacks.onReady();
+      return;
+    }
 
     const done = () => {
       pending--;
@@ -500,39 +476,6 @@ export class PortfolioScene {
         this.callbacks.onReady();
       }
     };
-
-    // Load portrait image cleanly into hero frame
-    const portraitTexLoader = new THREE.TextureLoader();
-    portraitTexLoader.load(
-      PROFILE.portrait,
-      (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
-        // Center-crop portrait cleanly for 2.22 x 2.74 frame
-        const imgAspect = tex.image.width / tex.image.height;
-        const frameAspect = 2.22 / 2.74;
-        if (imgAspect > frameAspect) {
-          const s = frameAspect / imgAspect;
-          tex.repeat.set(s, 1);
-          tex.offset.set((1 - s) / 2, 0);
-        } else {
-          const s = imgAspect / frameAspect;
-          tex.repeat.set(1, s);
-          tex.offset.set(0, (1 - s) * 0.65); // favor head/shoulders
-        }
-        const plane = this.portraitGroup.getObjectByName("portraitPlane") as THREE.Mesh | undefined;
-        if (plane) {
-          plane.material = new THREE.MeshStandardMaterial({
-            map: tex,
-            roughness: 0.48,
-            metalness: 0.04,
-          });
-        }
-        done();
-      },
-      undefined,
-      done,
-    );
 
     // Load bespoke generated editorial photography for TruthLens, Placement AI & KAURA
     featured.forEach((handle) => {
@@ -741,17 +684,6 @@ export class PortfolioScene {
     this.camera.aspect = aspect;
     this.camera.fov = aspect < 0.75 ? 58 : aspect < 1.1 ? 48 : 42;
     this.camera.updateProjectionMatrix();
-
-    // Gently shift hero portrait on narrow screens so it frames harmoniously
-    if (aspect < 0.85) {
-      this.portraitGroup.position.set(0.0, 2.25, -1.8);
-      this.portraitGroup.scale.setScalar(0.72);
-      this.portraitGroup.rotation.y = 0;
-    } else {
-      this.portraitGroup.position.set(3.4, -0.18, 0.45);
-      this.portraitGroup.scale.setScalar(0.88);
-      this.portraitGroup.rotation.y = -0.22;
-    }
   }
 
   private onPointerMove = (e: PointerEvent) => {
@@ -786,7 +718,7 @@ export class PortfolioScene {
     this.camera.position.lerp(this.tmpPos, Math.min(1, dt * 6));
     this.camera.lookAt(this.tmpLook);
 
-    // Chapter 01: Atrium Armillary + Portrait float
+    // Chapter 01: Atrium Armillary
     this.armillaryOuter.rotation.y = t * 0.16 * motion + this.smoothPointer.x * 0.18;
     this.armillaryOuter.rotation.x = Math.sin(t * 0.22) * 0.14 * motion;
     this.armillaryMid.rotation.z = -t * 0.24 * motion;
@@ -794,12 +726,6 @@ export class PortfolioScene {
     this.armillaryInner.rotation.y = -t * 0.34 * motion;
     this.armillaryCore.rotation.y = t * 0.42 * motion;
     this.armillaryCore.rotation.x = t * 0.2 * motion;
-
-    if (this.camera.aspect >= 0.85) {
-      this.portraitGroup.position.y = -0.18 + Math.sin(t * 0.7) * 0.1 * motion;
-      this.portraitGroup.rotation.y = -0.22 + this.smoothPointer.x * 0.1;
-      this.portraitGroup.rotation.x = -this.smoothPointer.y * 0.04;
-    }
 
     // Chapter 02: Skill Pillars breathing motion
     this.skillPillars.forEach((p, idx) => {

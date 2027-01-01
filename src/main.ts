@@ -127,9 +127,17 @@ app.innerHTML = `
         </div>
 
         <div class="hero-spacer">
-          <div class="portrait-caption">
-            <strong>Sapthagiri NPS University</strong>
-            <span>B.Tech CSE · 9.0 CGPA</span>
+          <div class="hero-portrait-card interactive" id="hero-portrait-card">
+            <div class="hero-portrait-frame">
+              <img src="${PROFILE.portrait}" alt="${PROFILE.name} — ${PROFILE.headlineRole}" />
+            </div>
+            <div class="portrait-caption">
+              <div>
+                <strong>Sapthagiri NPS University</strong>
+                <span>B.Tech CSE · 9.0 CGPA</span>
+              </div>
+              <span class="portrait-status">Bengaluru</span>
+            </div>
           </div>
         </div>
       </div>
@@ -241,6 +249,7 @@ app.innerHTML = `
           <div class="active-actions">
             <button type="button" id="carousel-prev" class="icon-btn" aria-label="Previous project">${ICONS.arrowLeft}</button>
             <button type="button" id="carousel-next" class="icon-btn" aria-label="Next project">${ICONS.arrowRight}</button>
+            <div id="active-quick-links" class="active-quick-links"></div>
             <button type="button" id="open-active-dossier" class="solid-btn">
               <span>Inspect Dossier</span>
               ${ICONS.arrowRight}
@@ -455,10 +464,38 @@ const searchInput = document.getElementById("project-search") as HTMLInputElemen
 const activeCounter = document.getElementById("active-counter")!;
 const activeTitle = document.getElementById("active-title")!;
 const activeTagline = document.getElementById("active-tagline")!;
+const activeQuickLinks = document.getElementById("active-quick-links")!;
+const heroPortraitCard = document.getElementById("hero-portrait-card")!;
 const drawerBackdrop = document.getElementById("drawer-backdrop")!;
 const drawer = document.getElementById("dossier-drawer")!;
 const resumeModal = document.getElementById("resume-modal")!;
 const toastEl = document.getElementById("toast")!;
+
+function renderActiveQuickLinks(project: ProjectItem) {
+  const links: string[] = [];
+  if (project.liveUrl) {
+    links.push(
+      `<a href="${project.liveUrl}" target="_blank" rel="noopener noreferrer" class="ghost-btn" title="Open live deployment">Live ${ICONS.external}</a>`,
+    );
+  }
+  if (project.repoUrl) {
+    links.push(
+      `<a href="${project.repoUrl}" target="_blank" rel="noopener noreferrer" class="ghost-btn" title="View source on GitHub">${ICONS.github} Code</a>`,
+    );
+  }
+  activeQuickLinks.innerHTML = links.join("");
+}
+renderActiveQuickLinks(activeProject);
+
+heroPortraitCard.addEventListener("pointermove", (e) => {
+  const rect = heroPortraitCard.getBoundingClientRect();
+  const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -7;
+  const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 7;
+  heroPortraitCard.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+});
+heroPortraitCard.addEventListener("pointerleave", () => {
+  heroPortraitCard.style.transform = "";
+});
 
 let toastTimer = 0;
 let pointerInsideStage = false;
@@ -497,6 +534,7 @@ const scene = new PortfolioScene(sceneRoot, {
     activeCounter.textContent = `${pad(idx)} / ${pad(total)} · ${project.category.toUpperCase()} · ${project.status.toUpperCase()}`;
     activeTitle.textContent = project.title;
     activeTagline.textContent = project.tagline;
+    renderActiveQuickLinks(project);
   },
   onReady: () => {
     loader.classList.add("is-ready");
